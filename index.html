@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CAD Trainer — Mini AutoCAD | Introductions &amp; Contoh</title>
-<!-- CAD Trainer v1.1 — Mini AutoCAD: gambar 2D + simbol listrik IEC 60617 + alat Kabel. Satu file, tanpa resource eksternal. 1 unit = 1 mm. -->
+<!-- CAD Trainer v1.2 — Mini AutoCAD: gambar 2D + simbol listrik IEC 60617 + alat Kabel. Satu file, tanpa resource eksternal. 1 unit = 1 mm. -->
 <style>
 :root{
   --bg:#0b1220; --bg2:#111c33; --panel:#16233f; --panel2:#1b2c4d;
@@ -63,7 +63,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px}
 <body>
 <header>
   <h1>CAD Trainer <span>— Mini AutoCAD</span></h1>
-  <div class="sub">Gambar 2D sederhana + simbol listrik IEC 60617 &middot; 1 unit = 1 mm &middot; v1.1</div>
+  <div class="sub">Gambar 2D sederhana + simbol listrik IEC 60617 &middot; 1 unit = 1 mm &middot; v1.2</div>
 </header>
 <main>
   <details class="intro" open>
@@ -161,12 +161,13 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px}
         <button class="preset" id="presetDol">Contoh: Kontrol Motor DOL</button>
         <button class="preset" id="presetPanel">Contoh: Panel Listrik</button>
         <button class="preset" id="presetLampu">Contoh: Lampu + Saklar</button>
+        <button class="preset" id="presetStarDelta">Contoh: Star-Delta</button>
         <p class="note">Memuat contoh akan mengganti gambar. Kalau kanvas tidak kosong, kamu diminta konfirmasi dulu.</p>
       </div>
     </div>
   </div>
 </main>
-<footer>CAD Trainer v1.1 &middot; Mini AutoCAD &middot; 1 unit = 1 mm &middot; Simbol mengikuti gaya IEC 60617</footer>
+<footer>CAD Trainer v1.2 &middot; Mini AutoCAD &middot; 1 unit = 1 mm &middot; Simbol mengikuti gaya IEC 60617</footer>
 
 <script>
 (function(){
@@ -446,6 +447,42 @@ function loadPreset(kind){
     addTextNoUndo(430,170,'Lampu','Teks');
     addTextNoUndo(230,330,'Stop Kontak','Teks');
     addDimensionNoUndo(100,420,470,420);
+  }else if(kind==='starDelta'){
+    // Star-Delta Starter: daya MCB -> K1 utama -> motor, cabang K2 star & K3 delta ke bus kanan;
+    // kontrol START/STOP + timer T0 (simbol kontaktor + label TIMER T0) — semua dirangkai kabel
+    addTextNoUndo(60,55,'STAR-DELTA STARTER','Teks');
+    addTextNoUndo(60,115,'DAYA','Teks');
+    addTextNoUndo(165,115,'MCB','Teks');
+    addTextNoUndo(300,115,'K1 UTAMA','Teks');
+    addTextNoUndo(675,110,'MOTOR','Teks');
+    addTextNoUndo(460,305,'K2 STAR','Teks');
+    addTextNoUndo(640,305,'K3 DELTA','Teks');
+    addTextNoUndo(60,490,'KONTROL','Teks');
+    addTextNoUndo(225,490,'START','Teks');
+    addTextNoUndo(405,490,'STOP','Teks');
+    addTextNoUndo(640,515,'TIMER T0','Teks');
+    // daya (baris atas): MCB -> K1 -> motor, dengan tap untuk cabang star & delta
+    addLineNoUndo(60,150,160,150);
+    var mcbS = placeSymbolNoUndo('mcb',180,150);
+    var k1S = placeSymbolNoUndo('kontaktor',330,150);
+    var motS = placeSymbolNoUndo('motor',700,150);
+    var k2S = placeSymbolNoUndo('kontaktor',430,300); k2S.rotation = 90;
+    var k3S = placeSymbolNoUndo('kontaktor',610,300); k3S.rotation = 90;
+    addCableNoUndo([termPoint(k1S,1), {x:430,y:150}, {x:610,y:150}, termPoint(motS,0)]);
+    addCableNoUndo([{x:430,y:150}, termPoint(k2S,0)]);
+    addCableNoUndo([termPoint(k2S,1), {x:430,y:400}, {x:760,y:400}]);
+    addCableNoUndo([{x:610,y:150}, termPoint(k3S,0)]);
+    addCableNoUndo([termPoint(k3S,1), {x:610,y:360}, {x:760,y:360}]);
+    addCableNoUndo([termPoint(motS,1), {x:760,y:150}, {x:760,y:400}]);
+    // kontrol (baris bawah): START -> STOP -> timer T0
+    addLineNoUndo(60,520,230,520);
+    var stS = placeSymbolNoUndo('tombol',250,520);
+    var spS = placeSymbolNoUndo('tombol',430,520);
+    var tmS = placeSymbolNoUndo('kontaktor',610,520);
+    addCableNoUndo([termPoint(stS,1), termPoint(spS,0)]);
+    addCableNoUndo([termPoint(spS,1), termPoint(tmS,0)]);
+    addLineNoUndo(630,520,780,520);
+    addDimensionNoUndo(60,580,780,580);
   }
   render(); save(); return true;
 }
@@ -903,6 +940,7 @@ document.getElementById('presetRoom').addEventListener('click', function(){ load
 document.getElementById('presetDol').addEventListener('click', function(){ loadPreset('dol'); });
 document.getElementById('presetPanel').addEventListener('click', function(){ loadPreset('panel'); });
 document.getElementById('presetLampu').addEventListener('click', function(){ loadPreset('lampu'); });
+document.getElementById('presetStarDelta').addEventListener('click', function(){ loadPreset('starDelta'); });
 
 function bindTitle(id, field){
   var el = document.getElementById(id);

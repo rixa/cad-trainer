@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CAD Trainer — Mini AutoCAD | Introductions &amp; Contoh</title>
-<!-- CAD Trainer v1.0 — Mini AutoCAD: gambar 2D + simbol listrik IEC 60617. Satu file, tanpa resource eksternal. 1 unit = 1 mm. -->
+<!-- CAD Trainer v1.1 — Mini AutoCAD: gambar 2D + simbol listrik IEC 60617 + alat Kabel. Satu file, tanpa resource eksternal. 1 unit = 1 mm. -->
 <style>
 :root{
   --bg:#0b1220; --bg2:#111c33; --panel:#16233f; --panel2:#1b2c4d;
@@ -63,7 +63,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px}
 <body>
 <header>
   <h1>CAD Trainer <span>— Mini AutoCAD</span></h1>
-  <div class="sub">Gambar 2D sederhana + simbol listrik IEC 60617 &middot; 1 unit = 1 mm &middot; v1.0</div>
+  <div class="sub">Gambar 2D sederhana + simbol listrik IEC 60617 &middot; 1 unit = 1 mm &middot; v1.1</div>
 </header>
 <main>
   <details class="intro" open>
@@ -74,6 +74,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px}
       <li><b>Skala:</b> 1 unit di kanvas = 1 mm di dunia nyata. Tulis skala di kop gambar (mis. 1:1, 1:50) sesuai cetakanmu.</li>
       <li><b>Simbol IEC 60617:</b> pilih simbol di panel kiri, lalu klik kanvas untuk menaruhnya. Simbol bisa dipindah (alat Pilih) dan diputar 0&deg;/90&deg;/180&deg;/270&deg;.</li>
       <li><b>Ukuran (dimension):</b> klik 2 titik, muncul garis ukur + angka jaraknya dalam mm.</li>
+      <li><b>Kabel:</b> alat Kabel menempel ke terminal simbol (titik biru saat alat aktif). Klik terminal untuk mulai, klik lagi untuk belok, klik ganda / Enter untuk selesai, Esc untuk batal. Tahan Shift saat klik supaya ruasnya lurus (horizontal/vertikal). Kabel tetap nempel kalau simbol dipindah atau diputar.</li>
       <li><b>Simpan otomatis:</b> gambarmu tersimpan sendiri di browser (localStorage) dan terbuka lagi saat halaman dibuka.</li>
     </ul>
   </details>
@@ -82,6 +83,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px}
     <div class="grp" id="toolGroup">
       <button data-tool="select" class="active" title="Pilih / pindah objek">Pilih</button>
       <button data-tool="line" title="Garis">Garis</button>
+      <button data-tool="cable" title="Kabel — klik terminal simbol untuk mulai">Kabel</button>
       <button data-tool="rect" title="Persegi">Persegi</button>
       <button data-tool="circle" title="Lingkaran">Lingkaran</button>
       <button data-tool="text" title="Teks">Teks</button>
@@ -145,7 +147,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px}
         <div id="propBody" style="display:none">
           <div class="prop-row"><label>Jenis</label><span id="propType" style="font-size:13px"></span></div>
           <div class="prop-row"><label>Tebal garis</label>
-            <select id="propWidth"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option></select>
+            <select id="propWidth"><option value="1">1</option><option value="2" selected>2</option><option value="2.5">2.5</option><option value="3">3</option><option value="4">4</option><option value="6">6</option></select>
           </div>
           <div class="prop-row"><label>Warna</label><input type="color" id="propColor" value="#1a1a1a"></div>
           <div class="prop-row"><button id="rotateBtn" style="flex:1">Putar 90&deg;</button></div>
@@ -156,12 +158,15 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px}
         <h3>Contoh</h3>
         <button class="preset" id="presetSld">Contoh: Single Line Diagram</button>
         <button class="preset" id="presetRoom">Contoh: Denah 1 Ruangan</button>
+        <button class="preset" id="presetDol">Contoh: Kontrol Motor DOL</button>
+        <button class="preset" id="presetPanel">Contoh: Panel Listrik</button>
+        <button class="preset" id="presetLampu">Contoh: Lampu + Saklar</button>
         <p class="note">Memuat contoh akan mengganti gambar. Kalau kanvas tidak kosong, kamu diminta konfirmasi dulu.</p>
       </div>
     </div>
   </div>
 </main>
-<footer>CAD Trainer v1.0 &middot; Mini AutoCAD &middot; 1 unit = 1 mm &middot; Simbol mengikuti gaya IEC 60617</footer>
+<footer>CAD Trainer v1.1 &middot; Mini AutoCAD &middot; 1 unit = 1 mm &middot; Simbol mengikuti gaya IEC 60617</footer>
 
 <script>
 (function(){
@@ -202,7 +207,70 @@ var SYMBOLS = [
   {id:'ground',    name:'Ground / Arde'},
   {id:'trafo',     name:'Trafo'},
   {id:'tombol',    name:'Tombol Tekan'}
-];
+ ];
+
+/* ===== Terminal simbol (untuk alat Kabel) ===== */
+// 2 titik sambung per simbol, dalam koordinat lokal (kotak simbol ~40x40); rotasi ikut dihitung.
+var SYMBOL_TERMINALS = {
+  mcb:[{x:-20,y:0},{x:20,y:0}],
+  kontaktor:[{x:-20,y:0},{x:20,y:0}],
+  motor:[{x:-16,y:0},{x:16,y:0}],
+  lampu:[{x:-14,y:0},{x:14,y:0}],
+  saklar:[{x:-20,y:0},{x:20,y:0}],
+  stopkontak:[{x:-14,y:0},{x:14,y:0}],
+  fuse:[{x:-20,y:0},{x:20,y:0}],
+  ground:[{x:0,y:-16},{x:0,y:12}],
+  trafo:[{x:-19,y:0},{x:19,y:0}],
+  tombol:[{x:-20,y:0},{x:20,y:0}]
+};
+// posisi terminal simbol dalam koordinat dunia (ikut posisi + rotasi simbol)
+function symbolTerminals(o){
+  var def = SYMBOL_TERMINALS[o.symbol] || [{x:-20,y:0},{x:20,y:0}];
+  var rad = ((o.rotation||0)*Math.PI)/180, c = Math.cos(rad), sn = Math.sin(rad);
+  return def.map(function(t){ return {x: o.x + t.x*c - t.y*sn, y: o.y + t.x*sn + t.y*c}; });
+}
+function getTerminals(symbolId){
+  var o = getObject(symbolId);
+  if(!o || o.type!=='symbol') return [];
+  return symbolTerminals(o);
+}
+function nearestTerminal(x, y, maxDist){
+  var best = null, bd = maxDist==null ? 12 : maxDist;
+  for(var i=0;i<objects.length;i++){
+    var o = objects[i];
+    if(o.type!=='symbol' || !layerOf(o.layer).visible) continue;
+    var ts = symbolTerminals(o);
+    for(var j=0;j<ts.length;j++){
+      var d = Math.hypot(x-ts[j].x, y-ts[j].y);
+      if(d<=bd){ best = {sym:o.id, term:j, x:ts[j].x, y:ts[j].y, dist:d}; bd = d; }
+    }
+  }
+  return best;
+}
+// posisi efektif sebuah titik kabel: kalau menempel ke terminal, ikut posisi terminal sekarang
+function cablePointPos(pt){
+  if(pt && pt.sym){
+    var s = getObject(pt.sym);
+    if(s && s.type==='symbol'){
+      var ts = symbolTerminals(s);
+      if(ts[pt.term||0]) return {x: ts[pt.term||0].x, y: ts[pt.term||0].y};
+    }
+  }
+  return {x: pt.x, y: pt.y};
+}
+function cableEffectivePoints(o){ return o.points.map(cablePointPos); }
+// lepas semua endpoint kabel (jadi titik bebas di posisi efektifnya sekarang)
+function detachCable(o){
+  if(!o || o.type!=='cable') return;
+  o.points.forEach(function(pt){
+    if(pt.sym){ var pos = cablePointPos(pt); pt.x = pos.x; pt.y = pos.y; delete pt.sym; delete pt.term; }
+  });
+}
+// batasi titik baru supaya ruasnya lurus (horizontal/vertikal) dari titik sebelumnya
+function orthoPoint(prev, raw){
+  if(Math.abs(raw.x-prev.x) > Math.abs(raw.y-prev.y)) return {x: raw.x, y: prev.y};
+  return {x: prev.x, y: raw.y};
+}
 
 /* ===== Util ===== */
 function uid(){ return 'o' + (idSeq++) + '_' + Date.now().toString(36); }
@@ -242,6 +310,20 @@ function addDimension(x1,y1,x2,y2){
   var len = Math.round(Math.hypot(x2-x1, y2-y1));
   return addObject({type:'dimension', layer:'Ukuran', x1:x1,y1:y1,x2:x2,y2:y2, label: len + ' mm'});
 }
+function addCable(points, layer){
+  var pts = (points||[]).map(function(p){ return {x:p.x, y:p.y, sym:p.sym, term:p.term}; });
+  return addObject({type:'cable', layer: layer||'Garis', points: pts, strokeWidth: 2.5});
+}
+// pindah satu titik kabel (ujung/tikungan); menempel lagi ke terminal kalau dijatuhkan di dekatnya
+function moveCablePoint(id, idx, x, y){
+  var o = getObject(id);
+  if(!o || o.type!=='cable' || !o.points[idx]) return false;
+  pushUndo();
+  var near = nearestTerminal(x, y, 12);
+  if(near) o.points[idx] = {x:near.x, y:near.y, sym:near.sym, term:near.term};
+  else o.points[idx] = {x:x, y:y};
+  render(); save(); return true;
+}
 function placeSymbol(name,x,y,rotation){
   return addObject({type:'symbol', layer:'Simbol', symbol:name, x:x, y:y, rotation: rotation||0});
 }
@@ -253,12 +335,20 @@ function moveObject(id,dx,dy){
   if(o.type==='line'||o.type==='dimension'){ o.x1+=dx; o.y1+=dy; o.x2+=dx; o.y2+=dy; }
   else if(o.type==='rect'||o.type==='text'||o.type==='symbol'){ o.x+=dx; o.y+=dy; }
   else if(o.type==='circle'){ o.cx+=dx; o.cy+=dy; }
+  else if(o.type==='cable'){ detachCable(o); o.points.forEach(function(pt){ pt.x+=dx; pt.y+=dy; }); }
   render(); save(); return true;
 }
 function deleteObject(id){
   var i; for(i=0;i<objects.length;i++) if(objects[i].id===id) break;
   if(i>=objects.length) return false;
-  pushUndo(); objects.splice(i,1);
+  pushUndo();
+  // kabel yang menempel ke simbol yang dihapus jadi titik bebas (kabelnya tidak ikut terhapus)
+  objects.forEach(function(o){
+    if(o.type==='cable') o.points.forEach(function(pt){
+      if(pt.sym===id){ var pos = cablePointPos(pt); pt.x = pos.x; pt.y = pos.y; delete pt.sym; delete pt.term; }
+    });
+  });
+  objects.splice(i,1);
   if(selectedId===id) selectedId = null;
   render(); save(); return true;
 }
@@ -315,6 +405,47 @@ function loadPreset(kind){
     placeSymbolNoUndo('stopkontak',170,360);
     addTextNoUndo(150,80,'Ruang Tamu 4 x 3 m', 'Teks');
     addDimensionNoUndo(150,430,550,430);
+  }else if(kind==='dol'){
+    // Kontrol Motor DOL: MCB -> kontaktor -> motor, tombol START/STOP — dirangkai kabel (ujung menempel terminal)
+    var mcbD = placeSymbolNoUndo('mcb',220,150);
+    var konD = placeSymbolNoUndo('kontaktor',360,150);
+    var motD = placeSymbolNoUndo('motor',500,150);
+    var stD  = placeSymbolNoUndo('tombol',300,320);
+    var spD  = placeSymbolNoUndo('tombol',460,320);
+    addLineNoUndo(100,150,200,150);
+    addCableNoUndo([termPoint(mcbD,1), termPoint(konD,0)]);
+    addCableNoUndo([termPoint(konD,1), termPoint(motD,0)]);
+    addCableNoUndo([termPoint(stD,1), termPoint(spD,0)]);
+    addCableNoUndo([termPoint(spD,1), {x:460,y:240}, {x:360,y:240}, termPoint(konD,0)]);
+    addTextNoUndo(100,110,'Sumber 3F','Teks');
+    addTextNoUndo(470,110,'Motor DOL','Teks');
+    addTextNoUndo(280,290,'START','Teks');
+    addTextNoUndo(440,290,'STOP','Teks');
+    addDimensionNoUndo(100,380,520,380);
+  }else if(kind==='panel'){
+    // Panel listrik: kotak panel berisi MCB, kontaktor, lampu indikator, ground — dirangkai kabel
+    addRectNoUndo(120,80,560,420);
+    var mcbP = placeSymbolNoUndo('mcb',240,180);
+    var konP = placeSymbolNoUndo('kontaktor',400,180);
+    var lmpP = placeSymbolNoUndo('lampu',550,180);
+    var gndP = placeSymbolNoUndo('ground',240,340);
+    addCableNoUndo([termPoint(mcbP,1), termPoint(konP,0)]);
+    addCableNoUndo([termPoint(konP,1), termPoint(lmpP,0)]);
+    addCableNoUndo([termPoint(gndP,0), {x:240,y:260}, termPoint(mcbP,0)]);
+    addTextNoUndo(120,60,'Panel Listrik','Teks');
+    addTextNoUndo(510,150,'Indikator','Teks');
+    addDimensionNoUndo(120,530,680,530);
+  }else if(kind==='lampu'){
+    // Lampu + saklar: saklar -> lampu lewat kabel, plus stop kontak
+    var skL = placeSymbolNoUndo('saklar',250,200);
+    var lpL = placeSymbolNoUndo('lampu',450,200);
+    placeSymbolNoUndo('stopkontak',250,360);
+    addCableNoUndo([{x:100,y:200}, termPoint(skL,0)]);
+    addCableNoUndo([termPoint(skL,1), termPoint(lpL,0)]);
+    addTextNoUndo(230,170,'Saklar','Teks');
+    addTextNoUndo(430,170,'Lampu','Teks');
+    addTextNoUndo(230,330,'Stop Kontak','Teks');
+    addDimensionNoUndo(100,420,470,420);
   }
   render(); save(); return true;
 }
@@ -322,7 +453,9 @@ function loadPreset(kind){
 function addLineNoUndo(x1,y1,x2,y2){ objects.push({id:uid(),type:'line',layer:activeLayer,x1:x1,y1:y1,x2:x2,y2:y2,strokeWidth:2,color:layerColor(activeLayer)}); }
 function addRectNoUndo(x,y,w,h){ objects.push({id:uid(),type:'rect',layer:activeLayer,x:x,y:y,w:w,h:h,strokeWidth:2,color:layerColor(activeLayer)}); }
 function addTextNoUndo(x,y,t,layer){ objects.push({id:uid(),type:'text',layer:layer||'Teks',x:x,y:y,text:t,fontSize:16,strokeWidth:2,color:layerColor(layer||'Teks')}); }
-function placeSymbolNoUndo(n,x,y){ objects.push({id:uid(),type:'symbol',layer:'Simbol',symbol:n,x:x,y:y,rotation:0,strokeWidth:2,color:layerColor('Simbol')}); }
+function placeSymbolNoUndo(n,x,y){ var o={id:uid(),type:'symbol',layer:'Simbol',symbol:n,x:x,y:y,rotation:0,strokeWidth:2,color:layerColor('Simbol')}; objects.push(o); return o; }
+function termPoint(sym, idx){ var t = symbolTerminals(sym)[idx]; return {x:t.x, y:t.y, sym:sym.id, term:idx}; }
+function addCableNoUndo(points){ var o={id:uid(),type:'cable',layer:'Garis',points:points,strokeWidth:2.5,color:layerColor('Garis')}; objects.push(o); return o; }
 function addDimensionNoUndo(x1,y1,x2,y2){ var len=Math.round(Math.hypot(x2-x1,y2-y1)); objects.push({id:uid(),type:'dimension',layer:'Ukuran',x1:x1,y1:y1,x2:x2,y2:y2,label:len+' mm',strokeWidth:1,color:layerColor('Ukuran')}); }
 
 /* ===== Render simbol IEC 60617 (gaya sederhana, ukuran kotak 40x40) ===== */
@@ -368,6 +501,17 @@ function renderObject(o){
         + '<line x1="'+o.x2+'" y1="'+(o.y2-5)+'" x2="'+o.x2+'" y2="'+(o.y2+5)+'"/>'
         + '<text x="'+mx+'" y="'+(my-8)+'" text-anchor="middle" font-size="13" fill="'+col+'" stroke="none">'+esc(o.label||'')+'</text></g>';
     }
+    case 'cable': {
+      var pts = cableEffectivePoints(o);
+      var pstr = pts.map(function(p){ return p.x+','+p.y; }).join(' ');
+      var endDots = '';
+      [0, pts.length-1].forEach(function(i){
+        var pt = o.points[i];
+        if(pt && pt.sym) endDots += '<circle cx="'+pts[i].x+'" cy="'+pts[i].y+'" r="3.5" fill="'+col+'" stroke="#fff" stroke-width="1"/>';
+      });
+      var vert = sel ? pts.map(function(p){ return '<rect x="'+(p.x-3)+'" y="'+(p.y-3)+'" width="6" height="6" fill="#2f7bff" stroke="#fff" stroke-width="0.5"/>'; }).join('') : '';
+      return '<g class="obj" data-id="'+o.id+'"><polyline points="'+pstr+'" fill="none" stroke="'+col+'" stroke-width="'+sw+'" stroke-linejoin="round" stroke-linecap="round"/>'+endDots+vert+'</g>';
+    }
     case 'symbol': return symbolSVG(o);
     default: return '';
   }
@@ -402,7 +546,20 @@ function render(){
     if(!layerOf(o.layer).visible) continue;
     s += renderObject(o);
   }
-  if(preview) s += preview;
+  if(tool==='cable' || (drag && drag.mode==='endpoint')){
+    var lx = lastWorld.rawX!=null ? lastWorld.rawX : lastWorld.x;
+    var ly = lastWorld.rawY!=null ? lastWorld.rawY : lastWorld.y;
+    var nearT = nearestTerminal(lx, ly, 12);
+    for(var k=0;k<objects.length;k++){
+      var so = objects[k];
+      if(so.type!=='symbol' || !layerOf(so.layer).visible) continue;
+      symbolTerminals(so).forEach(function(t, ti){
+        var isNear = nearT && nearT.sym===so.id && nearT.term===ti;
+        s += '<circle class="term-dot" cx="'+t.x+'" cy="'+t.y+'" r="'+(isNear?5:3)+'" fill="'+(isNear?'#e5484d':'#2f7bff')+'" stroke="#fff" stroke-width="1"/>';
+      });
+    }
+  }
+  if(preview) s += '<g class="preview-layer">'+preview+'</g>';
   s += renderTitleBlock();
   svg.innerHTML = s;
   renderProps();
@@ -458,6 +615,7 @@ function renderPalette(){
 
 /* ===== Interaksi kanvas ===== */
 var preview = null;
+var cableDraft = null;   // {points:[...]} — kabel yang sedang digambar alat Kabel
 var lastWorld = {x:0,y:0};
 var drag = null;          // {mode, start, obj, orig}
 var dimFirst = null;
@@ -472,9 +630,34 @@ function toWorld(evt){
 }
 function setTool(t){
   tool = t;
+  cableDraft = null; preview = null;
   document.querySelectorAll('#toolGroup button').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-tool')===t); });
   svg.style.cursor = (t==='pan') ? 'grab' : (t==='select' ? 'default' : 'crosshair');
   dimFirst = null; preview = null; render();
+}
+function finishCable(){
+  if(!cableDraft) return false;
+  var pts = cableDraft.points;
+  cableDraft = null; preview = null;
+  if(pts.length<2){ render(); return false; }
+  addCable(pts);
+  return true;
+}
+// satu klik alat Kabel di koordinat dunia (dipakai handler mouse + tes)
+function cableClick(x, y, shiftKey){
+  var nt = nearestTerminal(x, y, 12);
+  var np;
+  if(nt){ np = {x:nt.x, y:nt.y, sym:nt.sym, term:nt.term}; }
+  else if(shiftKey && cableDraft && cableDraft.points.length){
+    var lastPt = cablePointPos(cableDraft.points[cableDraft.points.length-1]);
+    var op = orthoPoint(lastPt, {x:x, y:y});
+    np = {x: snap(op.x), y: snap(op.y)};
+  }
+  else { np = {x: snap(x), y: snap(y)}; }
+  if(!cableDraft) cableDraft = {points:[]};
+  cableDraft.points.push(np);
+  render();
+  return np;
 }
 function hitObject(p){
   for(var i=objects.length-1;i>=0;i--){
@@ -486,10 +669,24 @@ function hitObject(p){
       if(p.x>=o.x-4 && p.x<=o.x+o.w+4 && p.y>=o.y-4 && p.y<=o.y+o.h+4) return o;
     }else if(o.type==='circle'){
       if(Math.abs(Math.hypot(p.x-o.cx,p.y-o.cy)-o.r)<8) return o;
+    }else if(o.type==='cable'){
+      var pts = cableEffectivePoints(o);
+      for(var j=0;j<pts.length-1;j++){ if(distToSeg(p.x,p.y,pts[j].x,pts[j].y,pts[j+1].x,pts[j+1].y)<8) return o; }
     }else if(o.type==='text'){
       if(p.x>=o.x-4 && p.x<=o.x+120 && p.y>=o.y-18 && p.y<=o.y+6) return o;
     }else if(o.type==='symbol'){
       if(Math.abs(p.x-o.x)<=22 && Math.abs(p.y-o.y)<=22) return o;
+    }
+  }
+  return null;
+}
+function hitCableEndpoint(p){
+  for(var i=objects.length-1;i>=0;i--){
+    var o = objects[i];
+    if(o.type!=='cable' || !layerOf(o.layer).visible) continue;
+    var pts = cableEffectivePoints(o);
+    for(var j=0;j<pts.length;j++){
+      if(Math.hypot(p.x-pts[j].x, p.y-pts[j].y)<10) return {cable:o, idx:j};
     }
   }
   return null;
@@ -511,8 +708,23 @@ svg.addEventListener('mousedown', function(e){
     return;
   }
   if(tool==='select'){
+    var ep = hitCableEndpoint(p);
+    if(ep){
+      selectedId = ep.cable.id;
+      var origEp = clone(ep.cable);
+      var effPos = cablePointPos(ep.cable.points[ep.idx]);
+      ep.cable.points[ep.idx] = {x: effPos.x, y: effPos.y};
+      drag = {mode:'endpoint', cable: ep.cable, idx: ep.idx, orig: origEp, sx:p.rawX, sy:p.rawY, moved:false};
+      render(); return;
+    }
     var o = hitObject(p);
-    if(o){ selectedId = o.id; drag={mode:'move', obj:o, sx:p.rawX, sy:p.rawY, moved:false, orig:clone(o)}; render(); }
+    if(o){
+      selectedId = o.id;
+      var origMv = clone(o);
+      if(o.type==='cable') detachCable(o);
+      drag={mode:'move', obj:o, sx:p.rawX, sy:p.rawY, moved:false, orig:origMv, base:clone(o)};
+      render();
+    }
     else { selectedId = null; drag={mode:'pan', sx:e.clientX, sy:e.clientY, px:panX, py:panY}; render(); }
     return;
   }
@@ -532,17 +744,39 @@ svg.addEventListener('mousedown', function(e){
     else { addDimension(dimFirst.x, dimFirst.y, p.x, p.y); dimFirst=null; }
     return;
   }
+  if(tool==='cable'){ cableClick(p.rawX, p.rawY, e.shiftKey); return; }
   drag = {mode:'draw', tool:tool, start:p};
+});
+svg.addEventListener('dblclick', function(){
+  if(tool==='cable') finishCable();
 });
 svg.addEventListener('mousemove', function(e){
   var p = toWorld(e);
   lastWorld = p;
   coordsEl.textContent = 'x: '+Math.round(p.rawX)+', y: '+Math.round(p.rawY)+' mm';
+  if(tool==='cable' && cableDraft && cableDraft.points.length){
+    var cpts = cableDraft.points.map(cablePointPos);
+    var all = cpts.concat([{x:p.x, y:p.y}]);
+    preview = '<polyline points="'+all.map(function(q){ return q.x+','+q.y; }).join(' ')+'" fill="none" stroke="#2f7bff" stroke-width="2.5" stroke-dasharray="6 3" stroke-linejoin="round" stroke-linecap="round"/>'
+      + cpts.map(function(q){ return '<circle cx="'+q.x+'" cy="'+q.y+'" r="3" fill="#2f7bff"/>'; }).join('');
+    render(); return;
+  }
   if(!drag) return;
   if(drag.mode==='pan'){
     var vbW=W/zoom, vbH=H/zoom, r=svg.getBoundingClientRect();
     panX = drag.px - (e.clientX-drag.sx)/(r.width||W)*vbW;
     panY = drag.py - (e.clientY-drag.sy)/(r.height||H)*vbH;
+    render(); return;
+  }
+  if(drag.mode==='endpoint'){
+    var c = drag.cable, ci = drag.idx;
+    var np2 = {x: p.x, y: p.y};
+    if(e.shiftKey){
+      var nb = ci>0 ? cablePointPos(c.points[ci-1]) : (ci<c.points.length-1 ? cablePointPos(c.points[ci+1]) : null);
+      if(nb){ var op2 = orthoPoint(nb, {x:p.rawX, y:p.rawY}); np2 = {x: snap(op2.x), y: snap(op2.y)}; }
+    }
+    c.points[ci] = np2;
+    drag.moved = true;
     render(); return;
   }
   if(drag.mode==='move'){
@@ -554,6 +788,7 @@ svg.addEventListener('mousemove', function(e){
     if(o.type==='line'||o.type==='dimension'){ o.x1=drag.orig.x1+dx; o.y1=drag.orig.y1+dy; o.x2=drag.orig.x2+dx; o.y2=drag.orig.y2+dy; }
     else if(o.type==='rect'||o.type==='text'||o.type==='symbol'){ o.x=drag.orig.x+dx; o.y=drag.orig.y+dy; }
     else if(o.type==='circle'){ o.cx=drag.orig.cx+dx; o.cy=drag.orig.cy+dy; }
+    else if(o.type==='cable'){ o.points = drag.base.points.map(function(pt){ return {x: pt.x+dx, y: pt.y+dy}; }); }
     render(); return;
   }
   if(drag.mode==='draw'){
@@ -573,6 +808,15 @@ window.addEventListener('mouseup', function(){
     else if(drag.tool==='circle'){ var r=Math.round(Math.hypot(p.x-s.x,p.y-s.y)); if(r>0) addCircle(s.x,s.y,r); }
     preview=null; render();
   }
+  if(drag.mode==='endpoint' && drag.moved){
+    var c=drag.cable, cur=clone(c);
+    var k2; for(k2 in drag.orig) c[k2]=drag.orig[k2];
+    pushUndo(); for(k2 in cur) c[k2]=cur[k2];
+    var pos = cablePointPos(c.points[drag.idx]);
+    var near = nearestTerminal(pos.x, pos.y, 12);
+    if(near){ c.points[drag.idx] = {x:near.x, y:near.y, sym:near.sym, term:near.term}; }
+    render(); save();
+  }
   if(drag.mode==='move' && drag.moved){
     // catat satu undo untuk seluruh geseran: kembalikan ke orig, lalu pushUndo + terapkan posisi akhir
     var o=drag.obj, cur=clone(o);
@@ -589,6 +833,8 @@ svg.addEventListener('wheel', function(e){
   render();
 }, {passive:false});
 window.addEventListener('keydown', function(e){
+  if(e.key==='Escape' && tool==='cable' && cableDraft){ cableDraft=null; preview=null; render(); return; }
+  if(e.key==='Enter' && tool==='cable' && cableDraft && document.activeElement!==textInput){ finishCable(); return; }
   if(e.key===' '){ spaceDown=true; }
   if((e.key==='Delete'||e.key==='Backspace') && selectedId && document.activeElement!==textInput){ deleteObject(selectedId); }
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z' && !e.shiftKey){ e.preventDefault(); undo(); }
@@ -606,6 +852,7 @@ textInput.addEventListener('keydown', function(e){
 /* ===== Export ===== */
 function getSVGString(){
   var cloneSvg = svg.cloneNode(true);
+  cloneSvg.querySelectorAll('.term-dot, .preview-layer').forEach(function(n){ n.remove(); });
   cloneSvg.setAttribute('xmlns','http://www.w3.org/2000/svg');
   cloneSvg.setAttribute('width', W); cloneSvg.setAttribute('height', H);
   cloneSvg.setAttribute('viewBox','0 0 '+W+' '+H);
@@ -653,6 +900,9 @@ document.getElementById('rotateBtn').addEventListener('click', rotateSelected);
 document.getElementById('deleteBtn').addEventListener('click', function(){ if(selectedId) deleteObject(selectedId); });
 document.getElementById('presetSld').addEventListener('click', function(){ loadPreset('sld'); });
 document.getElementById('presetRoom').addEventListener('click', function(){ loadPreset('room'); });
+document.getElementById('presetDol').addEventListener('click', function(){ loadPreset('dol'); });
+document.getElementById('presetPanel').addEventListener('click', function(){ loadPreset('panel'); });
+document.getElementById('presetLampu').addEventListener('click', function(){ loadPreset('lampu'); });
 
 function bindTitle(id, field){
   var el = document.getElementById(id);
@@ -669,6 +919,10 @@ bindTitle('tbScale','scale');
 window.CAD = {
   getObjects:getObjects, getObject:getObject, addLine:addLine, addRect:addRect,
   addCircle:addCircle, addText:addText, addDimension:addDimension,
+  addCable:addCable, getTerminals:getTerminals, nearestTerminal:nearestTerminal,
+  moveCablePoint:moveCablePoint, orthoPoint:orthoPoint, cablePointPos:cablePointPos,
+  cableClick:cableClick, finishCable:finishCable,
+  getCableDraft:function(){ return cableDraft; },
   placeSymbol:placeSymbol, moveObject:moveObject, deleteObject:deleteObject,
   rotateSelected:rotateSelected, setSelectedProps:setSelectedProps,
   setLayerVisible:setLayerVisible, setActiveLayer:setActiveLayer,

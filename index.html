@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CAD Trainer — Mini AutoCAD | Introductions &amp; Contoh</title>
-<!-- CAD Trainer v1.2 — Mini AutoCAD: gambar 2D + simbol listrik IEC 60617 + alat Kabel. Satu file, tanpa resource eksternal. 1 unit = 1 mm. -->
+<!-- CAD Trainer v1.3 — Mini AutoCAD: gambar 2D + simbol listrik IEC 60617 + alat Kabel. Satu file, tanpa resource eksternal. 1 unit = 1 mm. -->
 <style>
 :root{
   --bg:#0b1220; --bg2:#111c33; --panel:#16233f; --panel2:#1b2c4d;
@@ -63,7 +63,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px}
 <body>
 <header>
   <h1>CAD Trainer <span>— Mini AutoCAD</span></h1>
-  <div class="sub">Gambar 2D sederhana + simbol listrik IEC 60617 &middot; 1 unit = 1 mm &middot; v1.2</div>
+  <div class="sub">Gambar 2D sederhana + simbol listrik IEC 60617 &middot; 1 unit = 1 mm &middot; v1.3</div>
 </header>
 <main>
   <details class="intro" open>
@@ -162,12 +162,13 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px}
         <button class="preset" id="presetPanel">Contoh: Panel Listrik</button>
         <button class="preset" id="presetLampu">Contoh: Lampu + Saklar</button>
         <button class="preset" id="presetStarDelta">Contoh: Star-Delta</button>
+        <button class="preset" id="presetFwdRev">Contoh: Forward-Reverse</button>
         <p class="note">Memuat contoh akan mengganti gambar. Kalau kanvas tidak kosong, kamu diminta konfirmasi dulu.</p>
       </div>
     </div>
   </div>
 </main>
-<footer>CAD Trainer v1.2 &middot; Mini AutoCAD &middot; 1 unit = 1 mm &middot; Simbol mengikuti gaya IEC 60617</footer>
+<footer>CAD Trainer v1.3 &middot; Mini AutoCAD &middot; 1 unit = 1 mm &middot; Simbol mengikuti gaya IEC 60617</footer>
 
 <script>
 (function(){
@@ -407,22 +408,24 @@ function loadPreset(kind){
     addTextNoUndo(150,80,'Ruang Tamu 4 x 3 m', 'Teks');
     addDimensionNoUndo(150,430,550,430);
   }else if(kind==='dol'){
-    // Kontrol Motor DOL: MCB -> kontaktor -> motor, tombol START/STOP — dirangkai kabel (ujung menempel terminal)
-    var mcbD = placeSymbolNoUndo('mcb',220,150);
-    var konD = placeSymbolNoUndo('kontaktor',360,150);
-    var motD = placeSymbolNoUndo('motor',500,150);
-    var stD  = placeSymbolNoUndo('tombol',300,320);
-    var spD  = placeSymbolNoUndo('tombol',460,320);
-    addLineNoUndo(100,150,200,150);
-    addCableNoUndo([termPoint(mcbD,1), termPoint(konD,0)]);
-    addCableNoUndo([termPoint(konD,1), termPoint(motD,0)]);
+    // Kontrol Motor DOL — SATU rangkaian utuh, kiri ke kanan: MCB -> START -> STOP -> kontaktor -> motor
+    addTextNoUndo(60,55,'KONTROL MOTOR DOL','Teks');
+    addTextNoUndo(120,160,'MCB','Teks');
+    addTextNoUndo(240,160,'START','Teks');
+    addTextNoUndo(360,160,'STOP','Teks');
+    addTextNoUndo(470,160,'KONTAKTOR','Teks');
+    addTextNoUndo(620,160,'MOTOR','Teks');
+    addLineNoUndo(40,200,120,200);
+    var mcbD = placeSymbolNoUndo('mcb',140,200);
+    var stD  = placeSymbolNoUndo('tombol',260,200);
+    var spD  = placeSymbolNoUndo('tombol',380,200);
+    var konD = placeSymbolNoUndo('kontaktor',500,200);
+    var motD = placeSymbolNoUndo('motor',650,200);
+    addCableNoUndo([termPoint(mcbD,1), termPoint(stD,0)]);
     addCableNoUndo([termPoint(stD,1), termPoint(spD,0)]);
-    addCableNoUndo([termPoint(spD,1), {x:460,y:240}, {x:360,y:240}, termPoint(konD,0)]);
-    addTextNoUndo(100,110,'Sumber 3F','Teks');
-    addTextNoUndo(470,110,'Motor DOL','Teks');
-    addTextNoUndo(280,290,'START','Teks');
-    addTextNoUndo(440,290,'STOP','Teks');
-    addDimensionNoUndo(100,380,520,380);
+    addCableNoUndo([termPoint(spD,1), termPoint(konD,0)]);
+    addCableNoUndo([termPoint(konD,1), termPoint(motD,0)]);
+    addDimensionNoUndo(60,280,700,280);
   }else if(kind==='panel'){
     // Panel listrik: kotak panel berisi MCB, kontaktor, lampu indikator, ground — dirangkai kabel
     addRectNoUndo(120,80,560,420);
@@ -448,41 +451,69 @@ function loadPreset(kind){
     addTextNoUndo(230,330,'Stop Kontak','Teks');
     addDimensionNoUndo(100,420,470,420);
   }else if(kind==='starDelta'){
-    // Star-Delta Starter: daya MCB -> K1 utama -> motor, cabang K2 star & K3 delta ke bus kanan;
-    // kontrol START/STOP + timer T0 (simbol kontaktor + label TIMER T0) — semua dirangkai kabel
+    // Star-Delta Starter — SATU rangkaian utuh, kiri ke kanan (sama kayak ladder PLC):
+    // sumber -> MCB -> START -> STOP -> K1 UTAMA -> TIMER T0 -> K2 STAR / K3 DELTA -> MOTOR
     addTextNoUndo(60,55,'STAR-DELTA STARTER','Teks');
-    addTextNoUndo(60,115,'DAYA','Teks');
-    addTextNoUndo(165,115,'MCB','Teks');
-    addTextNoUndo(300,115,'K1 UTAMA','Teks');
-    addTextNoUndo(675,110,'MOTOR','Teks');
-    addTextNoUndo(460,305,'K2 STAR','Teks');
-    addTextNoUndo(640,305,'K3 DELTA','Teks');
-    addTextNoUndo(60,490,'KONTROL','Teks');
-    addTextNoUndo(225,490,'START','Teks');
-    addTextNoUndo(405,490,'STOP','Teks');
-    addTextNoUndo(640,515,'TIMER T0','Teks');
-    // daya (baris atas): MCB -> K1 -> motor, dengan tap untuk cabang star & delta
-    addLineNoUndo(60,150,160,150);
-    var mcbS = placeSymbolNoUndo('mcb',180,150);
-    var k1S = placeSymbolNoUndo('kontaktor',330,150);
-    var motS = placeSymbolNoUndo('motor',700,150);
-    var k2S = placeSymbolNoUndo('kontaktor',430,300); k2S.rotation = 90;
-    var k3S = placeSymbolNoUndo('kontaktor',610,300); k3S.rotation = 90;
-    addCableNoUndo([termPoint(k1S,1), {x:430,y:150}, {x:610,y:150}, termPoint(motS,0)]);
-    addCableNoUndo([{x:430,y:150}, termPoint(k2S,0)]);
-    addCableNoUndo([termPoint(k2S,1), {x:430,y:400}, {x:760,y:400}]);
-    addCableNoUndo([{x:610,y:150}, termPoint(k3S,0)]);
-    addCableNoUndo([termPoint(k3S,1), {x:610,y:360}, {x:760,y:360}]);
-    addCableNoUndo([termPoint(motS,1), {x:760,y:150}, {x:760,y:400}]);
-    // kontrol (baris bawah): START -> STOP -> timer T0
-    addLineNoUndo(60,520,230,520);
-    var stS = placeSymbolNoUndo('tombol',250,520);
-    var spS = placeSymbolNoUndo('tombol',430,520);
-    var tmS = placeSymbolNoUndo('kontaktor',610,520);
+    addTextNoUndo(100,160,'MCB','Teks');
+    addTextNoUndo(210,160,'START','Teks');
+    addTextNoUndo(320,160,'STOP','Teks');
+    addTextNoUndo(420,160,'K1 UTAMA','Teks');
+    addTextNoUndo(530,160,'TIMER T0','Teks');
+    addTextNoUndo(640,160,'K2 STAR','Teks');
+    addTextNoUndo(800,160,'MOTOR','Teks');
+    addTextNoUndo(700,305,'K3 DELTA','Teks');
+    // rantai utama satu baris (y=200)
+    addLineNoUndo(40,200,100,200);
+    var mcbS = placeSymbolNoUndo('mcb',120,200);
+    var stS = placeSymbolNoUndo('tombol',230,200);
+    var spS = placeSymbolNoUndo('tombol',340,200);
+    var k1S = placeSymbolNoUndo('kontaktor',450,200);
+    var tmS = placeSymbolNoUndo('kontaktor',560,200);
+    var k2S = placeSymbolNoUndo('kontaktor',670,200);
+    var motS = placeSymbolNoUndo('motor',830,200);
+    var k3S = placeSymbolNoUndo('kontaktor',670,300); k3S.rotation = 90;
+    addCableNoUndo([termPoint(mcbS,1), termPoint(stS,0)]);
     addCableNoUndo([termPoint(stS,1), termPoint(spS,0)]);
-    addCableNoUndo([termPoint(spS,1), termPoint(tmS,0)]);
-    addLineNoUndo(630,520,780,520);
-    addDimensionNoUndo(60,580,780,580);
+    addCableNoUndo([termPoint(spS,1), termPoint(k1S,0)]);
+    addCableNoUndo([termPoint(k1S,1), termPoint(tmS,0)]);
+    addCableNoUndo([termPoint(tmS,1), termPoint(k2S,0)]);
+    addCableNoUndo([termPoint(k2S,1), termPoint(motS,0)]);
+    // cabang delta: tap dari bus timer->K2, turun ke K3, lalu balik ke motor (terminal kanan)
+    addCableNoUndo([{x:600,y:200}, {x:600,y:280}, termPoint(k3S,0)]);
+    addCableNoUndo([termPoint(k3S,1), {x:670,y:380}, {x:890,y:380}, {x:890,y:200}, termPoint(motS,1)]);
+    addDimensionNoUndo(60,460,890,460);
+  }else if(kind==='forwardReverse'){
+    // Forward-Reverse — SATU rangkaian utuh, kiri ke kanan (sama kayak ladder PLC):
+    // sumber -> MCB -> MAJU -> MUNDUR -> STOP -> K1 MAJU / K2 MUNDUR (interlock) -> MOTOR
+    addTextNoUndo(60,55,'FORWARD-REVERSE','Teks');
+    addTextNoUndo(100,160,'MCB','Teks');
+    addTextNoUndo(210,160,'MAJU','Teks');
+    addTextNoUndo(320,160,'MUNDUR','Teks');
+    addTextNoUndo(430,160,'STOP','Teks');
+    addTextNoUndo(530,160,'K1 MAJU','Teks');
+    addTextNoUndo(710,160,'MOTOR','Teks');
+    addTextNoUndo(615,310,'K2 MUNDUR','Teks');
+    addTextNoUndo(610,250,'INTERLOCK','Teks');
+    // rantai utama satu baris (y=200)
+    addLineNoUndo(40,200,100,200);
+    var mcbF = placeSymbolNoUndo('mcb',120,200);
+    var mjF = placeSymbolNoUndo('tombol',230,200);
+    var mdF = placeSymbolNoUndo('tombol',340,200);
+    var spF = placeSymbolNoUndo('tombol',450,200);
+    var k1F = placeSymbolNoUndo('kontaktor',560,200);
+    var motF = placeSymbolNoUndo('motor',740,200);
+    var k2F = placeSymbolNoUndo('kontaktor',560,300);
+    addCableNoUndo([termPoint(mcbF,1), termPoint(mjF,0)]);
+    addCableNoUndo([termPoint(mjF,1), termPoint(mdF,0)]);
+    addCableNoUndo([termPoint(mdF,1), termPoint(spF,0)]);
+    addCableNoUndo([termPoint(spF,1), termPoint(k1F,0)]);
+    addCableNoUndo([termPoint(k1F,1), termPoint(motF,0)]);
+    // cabang mundur: tap dari bus STOP->K1, turun ke K2, lalu balik ke motor (terminal kanan)
+    addCableNoUndo([{x:490,y:200}, {x:490,y:300}, termPoint(k2F,0)]);
+    addCableNoUndo([termPoint(k2F,1), {x:580,y:380}, {x:760,y:380}, {x:760,y:200}, termPoint(motF,1)]);
+    // interlock: penghubung silang K1 <-> K2 supaya keduanya tidak bisa jalan bareng
+    addCableNoUndo([{x:600,y:200}, {x:600,y:300}, termPoint(k2F,1)]);
+    addDimensionNoUndo(60,460,800,460);
   }
   render(); save(); return true;
 }
@@ -941,6 +972,7 @@ document.getElementById('presetDol').addEventListener('click', function(){ loadP
 document.getElementById('presetPanel').addEventListener('click', function(){ loadPreset('panel'); });
 document.getElementById('presetLampu').addEventListener('click', function(){ loadPreset('lampu'); });
 document.getElementById('presetStarDelta').addEventListener('click', function(){ loadPreset('starDelta'); });
+document.getElementById('presetFwdRev').addEventListener('click', function(){ loadPreset('forwardReverse'); });
 
 function bindTitle(id, field){
   var el = document.getElementById(id);

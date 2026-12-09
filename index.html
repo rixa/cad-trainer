@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CAD Trainer — Mini AutoCAD | Introductions &amp; Contoh</title>
-<!-- CAD Trainer v1.3 — Mini AutoCAD: gambar 2D + simbol listrik IEC 60617 + alat Kabel. Satu file, tanpa resource eksternal. 1 unit = 1 mm. -->
+<!-- CAD Trainer v1.4 — Mini AutoCAD: gambar 2D + simbol listrik IEC 60617 + alat Kabel. Satu file, tanpa resource eksternal. 1 unit = 1 mm. -->
 <style>
 :root{
   --bg:#0b1220; --bg2:#111c33; --panel:#16233f; --panel2:#1b2c4d;
@@ -63,7 +63,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px}
 <body>
 <header>
   <h1>CAD Trainer <span>— Mini AutoCAD</span></h1>
-  <div class="sub">Gambar 2D sederhana + simbol listrik IEC 60617 &middot; 1 unit = 1 mm &middot; v1.3</div>
+  <div class="sub">Gambar 2D sederhana + simbol listrik IEC 60617 &middot; 1 unit = 1 mm &middot; v1.4</div>
 </header>
 <main>
   <details class="intro" open>
@@ -163,12 +163,12 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px}
         <button class="preset" id="presetLampu">Contoh: Lampu + Saklar</button>
         <button class="preset" id="presetStarDelta">Contoh: Star-Delta</button>
         <button class="preset" id="presetFwdRev">Contoh: Forward-Reverse</button>
-        <p class="note">Memuat contoh akan mengganti gambar. Kalau kanvas tidak kosong, kamu diminta konfirmasi dulu.</p>
+        <p class="note">Memuat contoh langsung mengganti gambar — gambar sebelumnya bisa dikembalikan dengan Undo (Ctrl+Z).</p>
       </div>
     </div>
   </div>
 </main>
-<footer>CAD Trainer v1.3 &middot; Mini AutoCAD &middot; 1 unit = 1 mm &middot; Simbol mengikuti gaya IEC 60617</footer>
+<footer>CAD Trainer v1.4 &middot; Mini AutoCAD &middot; 1 unit = 1 mm &middot; Simbol mengikuti gaya IEC 60617</footer>
 
 <script>
 (function(){
@@ -388,7 +388,6 @@ function setTitleField(field, value){
 
 /* ===== Preset contoh ===== */
 function loadPreset(kind){
-  if(objects.length && !window.confirm('Kanvas tidak kosong. Ganti dengan contoh ini?')) return false;
   pushUndo(); objects = []; selectedId = null;
   if(kind==='sld'){
     // Single Line Diagram: sumber -> MCB -> kontaktor -> motor, dihubungkan garis
